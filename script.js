@@ -77,11 +77,19 @@ window.addEventListener("load", () => {
 
 
   let drawing = false;
+
+const undoButton = document.getElementById("undoButton");
+
+let undoStack = [];
   
   ctx.lineWidth = 4;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.strokeStyle = "maroon";
+
+  undoStack.push(
+    ctx.getImageData(0, 0, canvas.width, canvas.height)
+);
   
   
   canvas.addEventListener("pointerdown", startDrawing);
@@ -129,23 +137,51 @@ window.addEventListener("load", () => {
   
   
   function stopDrawing() {
+    if (!drawing) return;
+
+    drawing = false;
+    ctx.beginPath();
+
+    // Save the canvas after each completed stroke
+    undoStack.push(
+        ctx.getImageData(0, 0, canvas.width, canvas.height)
+    );
+}
   
-      drawing = false;
-      ctx.beginPath();
   
-  }
-  
-  
-  clearButton.addEventListener("click", function() {
-  
-      ctx.clearRect(
-          0,
-          0,
-          canvas.width,
-          canvas.height
-      );
-  
-  });
+clearButton.addEventListener("click", function() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Reset undo history
+    undoStack = [];
+
+    // Save the blank canvas as the starting state
+    undoStack.push(
+        ctx.getImageData(0, 0, canvas.width, canvas.height)
+    );
+});
+
+  undoButton.addEventListener("click", function() {
+
+    if (undoStack.length === 0) {
+        return;
+    }
+
+    // Remove the most recent drawing state
+    undoStack.pop();
+
+    // Restore the previous state
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (undoStack.length > 0) {
+        ctx.putImageData(
+            undoStack[undoStack.length - 1],
+            0,
+            0
+        );
+    }
+
+});
 
   
 
